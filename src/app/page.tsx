@@ -9,7 +9,6 @@ import {
   AnimatePresence,
   useMotionValue,
   useSpring,
-  useMotionTemplate,
 } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,6 +61,107 @@ import {
 /* ═══════════════════════════════════════════════════
    SCROLL PROGRESS BAR
    ═══════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════
+   LOADING SCREEN
+   ═══════════════════════════════════════ */
+function LoadingScreen({ onComplete }: { onComplete: () => void }) {
+  const [progress, setProgress] = useState(0);
+  const [phase, setPhase] = useState(0);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setPhase(1), 400);
+    const t2 = setTimeout(() => setPhase(2), 1800);
+    const t3 = setTimeout(() => {
+      setPhase(3);
+      setTimeout(onComplete, 500);
+    }, 2600);
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+  }, [onComplete]);
+
+  useEffect(() => {
+    if (phase < 2) {
+      const iv = setInterval(() => {
+        setProgress((p) => {
+          if (p >= 85) return 85;
+          return p + Math.random() * 15 + 5;
+        });
+      }, 200);
+      return () => clearInterval(iv);
+    }
+  }, [phase]);
+
+  const displayProgress = phase >= 2 ? 100 : progress;
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-navy"
+      animate={phase === 3 ? { opacity: 0, scale: 1.05 } : { opacity: 1, scale: 1 }}
+      transition={{ duration: 0.5, ease: "easeInOut" }}
+    >
+      <motion.div
+        initial={{ scale: 0.5, opacity: 0, rotate: -10 }}
+        animate={{ scale: 1, opacity: 1, rotate: 0 }}
+        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+        className="relative mb-8"
+      >
+        <motion.div
+          animate={phase >= 1 ? { scale: [1, 1.05, 1] } : {}}
+          transition={{ duration: 1.5, repeat: phase >= 1 ? Infinity : 0, ease: "easeInOut" }}
+        >
+          <Image src="/images/logo.png" alt="UCSG Logo" width={100} height={100} className="rounded-2xl" priority />
+        </motion.div>
+        {/* Glow ring */}
+        <motion.div
+          className="absolute inset-0 rounded-2xl border-2 border-gold/40"
+          initial={{ scale: 1.2, opacity: 0 }}
+          animate={{ scale: 1.5, opacity: [0, 0.5, 0] }}
+          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </motion.div>
+
+      <motion.h1
+        initial={{ opacity: 0, y: 20 }}
+        animate={phase >= 1 ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.6 }}
+        className="text-2xl sm:text-3xl font-bold text-white mb-2 text-center px-4"
+      >
+        Universal Consulting Services
+      </motion.h1>
+      <motion.p
+        initial={{ opacity: 0, y: 10 }}
+        animate={phase >= 1 ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.6, delay: 0.15 }}
+        className="text-white/50 text-sm mb-10"
+      >
+        Your Bridge to American Education
+      </motion.p>
+
+      {/* Progress bar */}
+      <motion.div
+        initial={{ opacity: 0, scaleX: 0 }}
+        animate={phase >= 2 ? { opacity: 1, scaleX: 1 } : { opacity: 1, scaleX: 1 }}
+        transition={{ duration: 0.5 }}
+        className="w-56 sm:w-64 h-1 bg-white/10 rounded-full overflow-hidden"
+      >
+        <motion.div
+          className="h-full bg-gradient-to-r from-royal via-gold to-royal rounded-full"
+          initial={{ width: "0%" }}
+          animate={{ width: `${Math.min(displayProgress, 100)}%` }}
+          transition={{ duration: 0.3 }}
+        />
+      </motion.div>
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.3 }}
+        className="text-white/30 text-xs mt-3"
+      >
+        {phase < 2 ? "Loading experience..." : "Ready!"}
+      </motion.p>
+    </motion.div>
+  );
+}
+
 function ScrollProgressBar() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
@@ -307,7 +407,7 @@ function MagneticButton({ children, className = "", onClick, href, variant = "de
         onClick={onClick}
         target={href ? "_blank" : undefined}
         rel={href ? "noopener noreferrer" : undefined}
-        className={`inline-flex items-center justify-center gap-2 font-bold h-14 px-8 text-base rounded-2xl transition-all cursor-pointer ${
+        className={`inline-flex items-center justify-center gap-2 font-bold sm:h-14 h-12 sm:px-8 px-5 sm:text-base text-sm rounded-2xl transition-all cursor-pointer ${
           variant === "default"
             ? "bg-gold text-navy hover:bg-yellow-400 gold-glow hover:scale-105"
             : "border border-white/30 text-white hover:bg-white/10 backdrop-blur-sm"
@@ -676,6 +776,7 @@ function TextReveal({ text, className = "" }: { text: string; className?: string
    MAIN PAGE
    ═════════════════════════════════════════════════════════════════════ */
 export default function HomePage() {
+  const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFormOpen, setMobileFormOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -776,7 +877,12 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden">
+    <>
+    <AnimatePresence mode="wait">
+      {loading && <LoadingScreen onComplete={() => setLoading(false)} />}
+    </AnimatePresence>
+
+    {!loading && <div className="min-h-screen flex flex-col overflow-x-hidden">
       <ScrollProgressBar />
       <BackToTop />
 
@@ -789,10 +895,11 @@ export default function HomePage() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between">
           <motion.div className="flex items-center gap-2.5" whileHover={{ scale: 1.03 }}>
-            <motion.div animate={{ rotate: [0, 10, -10, 0] }} transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}>
-              <GraduationCap className="h-8 w-8 text-gold" />
-            </motion.div>
-            <span className="font-bold text-lg text-white tracking-tight">UCSG</span>
+            <Image src="/images/logo.png" alt="UCSG Logo" width={36} height={36} className="rounded-lg" />
+            <div className="flex flex-col leading-tight">
+              <span className="font-bold text-sm sm:text-base text-white tracking-tight">UCSG</span>
+              <span className="text-[9px] sm:text-[10px] text-white/50 hidden sm:block -mt-0.5">Universal Consulting Services</span>
+            </div>
           </motion.div>
           <div className="hidden lg:flex items-center gap-8">
             {["Services", "Universities", "Scholarships", "FAQ"].map((item, i) => (
@@ -828,7 +935,7 @@ export default function HomePage() {
         {mobileMenuOpen && (
           <motion.div initial={{ opacity: 0, x: "100%" }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: "100%" }} transition={{ type: "spring", damping: 25, stiffness: 200 }} className="fixed inset-0 z-[60] bg-navy">
             <div className="flex items-center justify-between p-4">
-              <div className="flex items-center gap-2"><GraduationCap className="h-7 w-7 text-gold" /><span className="font-bold text-lg text-white">UCSG</span></div>
+              <div className="flex items-center gap-2.5"><Image src="/images/logo.png" alt="UCSG Logo" width={32} height={32} className="rounded-lg" /><div className="flex flex-col leading-tight"><span className="font-bold text-lg text-white">UCSG</span><span className="text-[10px] text-white/50 -mt-0.5">Universal Consulting Services</span></div></div>
               <button onClick={() => setMobileMenuOpen(false)} className="text-white p-2" aria-label="Close menu"><X className="h-6 w-6" /></button>
             </div>
             <div className="flex flex-col items-center justify-center gap-8 pt-20">
@@ -860,7 +967,7 @@ export default function HomePage() {
           />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-28 pb-16 w-full">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-12 sm:pb-16 w-full">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="text-center lg:text-left">
               <motion.div initial={{ opacity: 0, y: 20, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-2 mb-6 backdrop-blur-sm">
@@ -871,7 +978,7 @@ export default function HomePage() {
                 <span className="text-sm text-white/90 font-medium">Trusted by 10,000+ Students</span>
               </motion.div>
 
-              <motion.h1 initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }} className="text-4xl sm:text-5xl lg:text-[3.5rem] xl:text-6xl font-bold text-white leading-[1.1] tracking-tight mb-6">
+              <motion.h1 initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }} className="text-[1.85rem] leading-[1.15] sm:text-4xl md:text-5xl lg:text-[3.5rem] xl:text-6xl font-bold text-white tracking-tight mb-6">
                 Your American Dream Starts With One{" "}
                 <motion.span
                   className="text-gold inline-block"
@@ -883,7 +990,7 @@ export default function HomePage() {
                 </motion.span>
               </motion.h1>
 
-              <TextReveal text="Helping Bangladeshi students secure admission to affordable U.S. universities with expert guidance, scholarship support, and visa assistance." className="text-lg sm:text-xl text-white/75 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0" />
+              <TextReveal text="Helping Bangladeshi students secure admission to affordable U.S. universities with expert guidance, scholarship support, and visa assistance." className="text-base sm:text-lg lg:text-xl text-white/75 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0" />
 
               <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.7 }} className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
                 <MagneticButton onClick={scrollToForm}>
@@ -1051,13 +1158,13 @@ export default function HomePage() {
               />
             </div>
 
-            <StaggerContainer className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-6 lg:gap-2" staggerDelay={0.12}>
+            <StaggerContainer className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 sm:gap-6 lg:gap-2" staggerDelay={0.12}>
               {timelineSteps.map((step, i) => (
                 <motion.div key={step.step} variants={staggerChild} className="flex flex-col items-center text-center group">
                   <motion.div
                     whileHover={{ scale: 1.15, rotate: [0, -5, 5, 0] }}
                     transition={{ type: "spring", stiffness: 300 }}
-                    className="relative z-10 h-14 w-14 rounded-2xl bg-white border-2 border-royal/20 group-hover:border-gold group-hover:bg-gold flex items-center justify-center mb-3 transition-all duration-300 premium-shadow"
+                    className="relative z-10 h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-white border-2 border-royal/20 group-hover:border-gold group-hover:bg-gold flex items-center justify-center mb-2 sm:mb-3 transition-all duration-300 premium-shadow"
                   >
                     <step.icon className="h-6 w-6 text-royal group-hover:text-navy transition-colors duration-300" />
                     <motion.span
@@ -1070,7 +1177,7 @@ export default function HomePage() {
                       {i + 1}
                     </motion.span>
                   </motion.div>
-                  <h3 className="font-bold text-navy text-xs sm:text-sm mb-1">{step.step}</h3>
+                  <h3 className="font-bold text-navy text-[11px] sm:text-xs sm:text-sm mb-0.5 sm:mb-1">{step.step}</h3>
                   <p className="text-[11px] sm:text-xs text-slate-400 leading-relaxed hidden sm:block">{step.desc}</p>
                 </motion.div>
               ))}
@@ -1242,7 +1349,7 @@ export default function HomePage() {
                   >
                     <stat.icon className="h-6 w-6 text-gold" />
                   </motion.div>
-                  <div className="text-4xl sm:text-5xl font-bold text-white mb-2">
+                  <div className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-1 sm:mb-2">
                     <AnimatedCounter end={stat.value} suffix={stat.suffix} />
                   </div>
                   <p className="text-white/60 text-sm font-medium">{stat.label}</p>
@@ -1268,15 +1375,15 @@ export default function HomePage() {
       </section>
 
       {/* ═════════════ CELEBRATION IMAGE BREAK ═════════════ */}
-      <section className="relative h-64 sm:h-80 lg:h-96 overflow-hidden">
+      <section className="relative h-48 sm:h-64 md:h-80 lg:h-96 overflow-hidden">
         <motion.div className="absolute inset-0" initial={{ scale: 1.2 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ duration: 1.2 }}>
           <Image src="/images/sections/celebration.png" alt="Students celebrating graduation" fill className="object-cover" sizes="100vw" />
         </motion.div>
         <div className="absolute inset-0 bg-navy/60 backdrop-blur-[2px]" />
         <div className="relative z-10 h-full flex items-center justify-center text-center px-4">
           <SectionReveal>
-            <motion.h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4">Your Success Story Starts Here</motion.h2>
-            <motion.p className="text-white/80 text-lg max-w-2xl mx-auto mb-8">Join thousands of Bangladeshi students who are already living their American dream.</motion.p>
+            <motion.h2 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-white mb-3 sm:mb-4 px-2">Your Success Story Starts Here</motion.h2>
+            <motion.p className="text-white/80 text-sm sm:text-lg max-w-2xl mx-auto mb-6 sm:mb-8 px-4">Join thousands of Bangladeshi students who are already living their American dream.</motion.p>
             <MagneticButton onClick={scrollToForm} className="bg-gold! text-navy! hover:bg-yellow-400! gold-glow!">
               Book Your Free Spot <ArrowRight className="ml-2 h-5 w-5" />
             </MagneticButton>
@@ -1330,13 +1437,16 @@ export default function HomePage() {
       </section>
 
       {/* ═════════════ FOOTER ═════════════ */}
-      <footer className="bg-navy text-white pt-16 pb-8">
+      <footer className="bg-navy text-white pt-14 sm:pt-16 pb-24 lg:pb-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
             <div className="sm:col-span-2 lg:col-span-1">
-              <div className="flex items-center gap-2 mb-4">
-                <GraduationCap className="h-7 w-7 text-gold" />
-                <span className="font-bold text-lg">UCSG</span>
+              <div className="flex items-center gap-2.5 mb-4">
+                <Image src="/images/logo.png" alt="UCSG Logo" width={32} height={32} className="rounded-lg" />
+                <div className="flex flex-col leading-tight">
+                  <span className="font-bold text-base text-white">UCSG</span>
+                  <span className="text-[10px] text-white/50 -mt-0.5">Universal Consulting Services Group</span>
+                </div>
               </div>
               <p className="text-white/50 text-sm leading-relaxed mb-4">Universal Consulting Services Group — Your trusted partner for studying in the United States. Founded by a U.S. Army veteran.</p>
               <div className="flex gap-3">
@@ -1459,5 +1569,7 @@ export default function HomePage() {
         )}
       </AnimatePresence>
     </div>
+    }
+    </>
   );
 }
