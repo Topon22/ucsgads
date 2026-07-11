@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/sheet";
 import Image from "next/image";
 import {
-  GraduationCap,
   Award,
   Globe,
   FileCheck,
@@ -1075,16 +1074,16 @@ export default function HomePage() {
                 <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="rounded-3xl overflow-hidden premium-shadow-lg">
                   <Image src="/images/sections/emotional-story.png" alt="Student receiving acceptance letter" width={640} height={400} className="w-full h-auto object-cover" priority />
                 </motion.div>
-                <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} className="absolute -bottom-6 -right-6 bg-white rounded-2xl p-4 premium-shadow-lg border border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-xl bg-green-100 flex items-center justify-center">
+                <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} className="absolute -bottom-4 sm:-bottom-6 -right-3 sm:-right-6 bg-white rounded-2xl p-3 sm:p-4 premium-shadow-lg border border-slate-100">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-green-100 flex items-center justify-center">
                       <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>
-                        <CheckCircle2 className="h-6 w-6 text-green-600" />
+                        <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
                       </motion.div>
                     </div>
                     <div>
-                      <p className="font-bold text-navy text-sm">Visa Approved!</p>
-                      <p className="text-xs text-slate-400">F1 Visa - Fall 2025</p>
+                      <p className="font-bold text-navy text-xs sm:text-sm">Visa Approved!</p>
+                      <p className="text-[10px] sm:text-xs text-slate-400">F1 Visa - Fall 2025</p>
                     </div>
                   </div>
                 </motion.div>
@@ -1177,7 +1176,7 @@ export default function HomePage() {
                       {i + 1}
                     </motion.span>
                   </motion.div>
-                  <h3 className="font-bold text-navy text-[11px] sm:text-xs sm:text-sm mb-0.5 sm:mb-1">{step.step}</h3>
+                  <h3 className="font-bold text-navy text-[11px] sm:text-sm mb-0.5 sm:mb-1">{step.step}</h3>
                   <p className="text-[11px] sm:text-xs text-slate-400 leading-relaxed hidden sm:block">{step.desc}</p>
                 </motion.div>
               ))}
